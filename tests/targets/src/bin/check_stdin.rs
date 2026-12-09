@@ -1,7 +1,10 @@
-use std::{io::{self, Read}, process::ExitCode};
+use std::{
+    io::{self, Read}, 
+    process::ExitCode
+};
 
 fn main() -> ExitCode {
-    let byte_seq: Vec<u8> = vec![0xde, 0xad, 0xbe, 0xef, 0x67];
+    let byte_seq: Vec<u8> = vec![0xde, 0xad, 0xbe, 0xef, 0x67]; // creative.
     let mut buffer: Vec<u8> = Vec::new();
 
     let stdin: io::Stdin = io::stdin();
