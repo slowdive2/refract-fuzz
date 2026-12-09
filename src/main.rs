@@ -34,14 +34,12 @@ pub fn main() -> ExitCode {
     match run(target, &input_bytes, Duration::from_millis(timeout_ms)) {
         Ok(report) => {
             let elapsed = report.elapsed;
-            if let Some(code) = report.status.code() {
-                println!(".. target exited with code {code}");
-            } else if let Some(signal) = report.status.signal() {
-                println!(".. target terminated by signal {signal}");
-            } else {
-                println!(".. target status {}", report.status);
+            match (report.status.code(), report.status.signal()) {
+                (Some(code), _) => println!(".. target exited with code {code}"),
+                (None, Some(signal)) => println!(".. target terminated by signal {signal}"),
+                (None, None) => println!(".. target status {}", report.status),
             }
-            println!(".... elapsed {elapsed:.1?}");
+            println!(".... elapsed {elapsed:?}");
             ExitCode::SUCCESS
         }
         Err(err) => {
