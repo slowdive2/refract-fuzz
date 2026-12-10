@@ -1,15 +1,15 @@
-use std::{env, os::unix::process::ExitStatusExt, path::Path, process::ExitCode, time::Duration};
+use std::{env, path::Path, process::ExitCode, time::Duration};
 
-use fuzzbuzz::executor::run;
+use fuzzbuzz::fuzz::{run_once, single_bit_flips};
 
 pub fn main() -> ExitCode {
     let args: Vec<_> = env::args_os().collect();
     let [_, mode, target, input, timeout] = args.as_slice() else {
-        eprintln!("usage: fuzzbuzz run <target-path> <input-file> <timeout-ms>");
+        eprintln!("usage: fuzzbuzz <run|fuzz> <target-path> <input-file> <timeout-ms>");
         return ExitCode::FAILURE;
     };
-    if mode != "run" {
-        eprintln!("usage: fuzzbuzz run <target-path> <input-file> <timeout-ms>");
+    if mode != "run" && mode != "fuzz" {
+        eprintln!("usage: fuzzbuzz <run|fuzz> <target-path> <input-file> <timeout-ms>");
         return ExitCode::FAILURE;
     }
 
@@ -19,7 +19,7 @@ pub fn main() -> ExitCode {
     };
     let target = Path::new(target);
     let input = Path::new(input);
-    let input_bytes = match std::fs::read(input) {
+    let mut input_bytes = match std::fs::read(input) {
         Ok(bytes) => bytes,
         Err(err) => {
             eprintln!("(!) could not read {}: {err}", input.display());
@@ -31,17 +31,15 @@ pub fn main() -> ExitCode {
     println!(".. input bytes {}", input_bytes.len());
     println!(".. timeout {timeout_ms} ms");
 
-    match run(target, &input_bytes, Duration::from_millis(timeout_ms)) {
-        Ok(report) => {
-            let elapsed = report.elapsed;
-            match (report.status.code(), report.status.signal()) {
-                (Some(code), _) => println!(".. target exited with code {code}"),
-                (None, Some(signal)) => println!(".. target terminated by signal {signal}"),
-                (None, None) => println!(".. target status {}", report.status),
-            }
-            println!(".... elapsed {elapsed:?}");
-            ExitCode::SUCCESS
-        }
+    let timeout = Duration::from_millis(timeout_ms);
+    let result = if mode == "run" {
+        run_once(target, &input_bytes, timeout)
+    } else {
+        single_bit_flips(target, &mut input_bytes, timeout)
+    };
+
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!(".. (!) could not run {}: {err}", target.display());
             ExitCode::FAILURE
