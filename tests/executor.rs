@@ -46,3 +46,12 @@ fn sleeping_target_times_out() {
         Err(err) => assert_eq!(err.kind(), std::io::ErrorKind::TimedOut),
     }
 }
+
+#[test]
+fn unread_stdin_times_out() {
+    let path = Path::new("./tests/targets/target/debug/sleep_five_seconds");
+    match run(path, &[0xbe, 0xef, 0x67], Duration::from_millis(500)) {
+        Ok(_) => panic!("expected the sleeping target to time out"),
+        Err(err) => assert_eq!(err.kind(), std::io::ErrorKind::TimedOut),
+    }
+}
