@@ -38,7 +38,7 @@ pub fn main() -> ExitCode {
         let run_ms = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
         let run_dir = PathBuf::from(format!("crashes/run_{run_ms}"));
         fs::create_dir_all(&run_dir)
-            .and_then(|()| fs::write(run_dir.join("header"), format!("v1\n{timeout_ms}\n{}\n", target.display())))
+            .and_then(|()| fs::write(run_dir.join("header"), format!("v2\n{timeout_ms}\n{}\n", target.display())))
             .and_then(|()| fs::write(run_dir.join("seed"), &input_bytes))
             .and_then(|()| fs::File::create(run_dir.join("crashes.log")))
             .and_then(|mut log| single_bit_flips(target, &mut input_bytes, timeout, &mut log))

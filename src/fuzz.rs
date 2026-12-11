@@ -1,6 +1,6 @@
-use std::{io::{self, Write}, os::unix::process::ExitStatusExt, path::Path, time::Duration};
+use std::{io::{self, Write}, path::Path, time::Duration};
  
-use crate::{crash::CrashRecord, executor::run, mutation::flip_bit};
+use crate::{crash::{encode_end, CrashRecord}, executor::{run, Outcome}, mutation::flip_bit};
  
 // for an n-byte seed, we obtain (8 bits) * (n bytes) possible mutations
 // performance:
@@ -23,24 +23,27 @@ pub fn single_bit_flips(target: &Path, seed: &mut [u8], timeout: Duration, crash
             flip_bit(seed, byte_index, bit_index);
             let result = run_once(target, seed, timeout);
             flip_bit(seed, byte_index, bit_index); // yields original buffer so
-            // that we mutate 1 bit in place at a time; a timeout is logged as outcome 0xFF
-            if let Some(signal) = match result { Err(e) if e.kind() == io::ErrorKind::TimedOut => Some(0xFF), r => r? } {
-                let record = CrashRecord { bit_index: (byte_index as u64) << 3 | bit_index as u64, outcome: signal as u8 };
+                                                  // that we mutate 1 bit in place at a time
+
+            // in the future, unique range: exitcode pairs for responsible bit flips will save lots of space
+            let outcome = result?;
+            if outcome != Outcome::Exited(0) {
+                let record = CrashRecord { bit_index: (byte_index as u64) << 3 | bit_index as u64, outcome };
                 crash_log.write_all(&record.encode_record())?;
             }
         }
     }
-    Ok(())
+    crash_log.write_all(&encode_end(seed.len() as u64 * 8))
 }
  
-pub fn run_once(target: &Path, input: &[u8], timeout: Duration) -> io::Result<Option<i32>> {
+pub fn run_once(target: &Path, input: &[u8], timeout: Duration) -> io::Result<Outcome> {
     let report = run(target, input, timeout)?;
-    match (report.status.code(), report.status.signal()) {
-        (Some(code), _) => println!(".. target exited with code {code}"),
-        (None, Some(signal)) => println!(".. target terminated by signal {signal}"),
-        (None, None) => println!(".. target status {}", report.status),
+    match report.outcome {
+        Outcome::Exited(code) => println!(".. target exited with code {code}"),
+        Outcome::Signaled(signal) => println!(".. target terminated by signal {signal}"),
+        Outcome::TimedOut => println!(".. target timed out"),
     }
     println!(".... elapsed {:?}", report.elapsed);
-    Ok(report.status.signal())
+    Ok(report.outcome)
 }
  
