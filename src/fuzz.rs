@@ -1,6 +1,6 @@
 use std::{io::{self, Write}, path::Path, time::Duration};
  
-use crate::{crash::{encode_end, CrashRecord}, executor::{run, Outcome}, mutation::flip_bit};
+use crate::{crash::{encode_end, CrashRecord}, executor::{run, Outcome}, mutation::*};
  
 // for an n-byte seed, we obtain (8 bits) * (n bytes) possible mutations
 // performance:

@@ -118,7 +118,7 @@ fn encode(tag: u8, kind: u8, value: i32, payload: u64) -> [u8; RECORD_LEN] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{fuzz::{run_once, single_bit_flips}, mutation::flip_bit};
+    use crate::{fuzz::{run_once, single_bit_flips}, mutation::*};
     use std::{path::Path, time::Duration};
  
     #[test]
